@@ -1,0 +1,16 @@
+<title>Tideborn</title>
+<meta name="claude:search" content="A co-op VR RPG for Quest 3 and 3S for up to three players. You create a human or demon hero in front of a castle, arrive on a small island, choose warrior or mage, move with your hands and fight skeletons. Stylised low-poly island in a bright sea. It can also be tried with a mouse or on a phone.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@800&family=Alegreya+Sans:wght@500;700;800;900&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#fff6e4;--deep:#1d2433;--gold:#f4c45a}*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0}
+body{background:var(--deep);color:var(--ink);font:500 18px/1.45 "Alegreya Sans",system-ui,sans-serif;overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#menu{position:fixed;inset:0;display:grid;place-items:end center;text-align:center;padding-block:24px max(7vh,28px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));background:linear-gradient(#1d243300 30%,#1d2433d8 78%)}
+#menu>div{width:min(460px,100%)}h1{font:800 clamp(48px,9vw,84px)/.95 "Alegreya",Georgia,serif;margin:0 0 18px;color:var(--gold);text-shadow:0 3px 18px #000a}
+button{font:800 21px "Alegreya Sans",system-ui;border:0;border-radius:12px;min-height:58px;width:100%;padding:10px 18px;background:#34435f;color:var(--ink);cursor:pointer;margin-bottom:10px}#vr{background:var(--gold);color:var(--deep);font-size:25px;min-height:68px}button:hover{filter:brightness(1.1)}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid #fff;outline-offset:2px}
+p{margin:6px 0;font-size:16px}#err{color:#ffb0a6}#tb{display:none}.touch #tb{display:grid;position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));grid-template-columns:repeat(2,82px);gap:8px}#tb button{min-height:52px;font-size:15px;margin:0;padding:4px;background:#1d2433c8;touch-action:none;user-select:none;-webkit-user-select:none}#tb #tf{grid-column:1/-1;background:var(--gold);color:var(--deep);min-height:70px;font-size:19px}
+</style>
+<canvas id="c"></canvas>
+<main id="menu"><div><h1>Tideborn</h1><p id="load">Loading the island...</p><div id="go" hidden><button id="vr" disabled>Enter VR</button><button id="flat">Play on this screen</button><p id="novr">No headset here. Open this page in the Quest browser for VR.</p><p id="err" role="status"></p></div></div></main>
+<div id="tb"><button id="tm">Menu</button><button id="ts">Spell</button><button id="ta">Parry</button><button id="tj">Jump</button><button id="tf">Attack</button></div>
