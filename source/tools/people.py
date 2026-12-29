@@ -29,7 +29,7 @@ yb=lambda a,b:(lambda p:np.maximum(a-p[...,1],p[...,1]-b)); pl=lambda n,d:(lambd
 un=lambda *g:(lambda p:np.min([h(p) for h in g],0))
 def hx(c): return (np.array([int(c[i:i+2],16) for i in (0,2,4)])/255)**2.2
 class M:
-    def __init__(s): s.g=[]
+    def __init__(s): s.g=[]; s.eyes=None; s.stub=0; s.hw=.20; s.hz=.215
     def add(s,col,lay,k,*prims): s.g.append((hx(col),lay,k,prims)); return s
     def ev(s,p,full=False):
         best=None
@@ -52,33 +52,84 @@ def mesh(m,lo,hi,h,cut,tgt):
     if len(f)>tgt: v,f=fast_simplification.simplify(v.astype('f4'),f.astype('i4'),1-tgt/len(f),agg=4)
     return v,f
 def build(a):
-    name,m,top,bt,ht=a; NK=1.47
-    v1,f1=mesh(m,[-.95,-.02,-.4],[.95,NK+.012,.42],.0085,lambda P:P[...,1]-NK,bt); v2,f2=mesh(m,[-.36,NK-.02,-.34],[.36,top,.36],.0048,lambda P:NK-.008-P[...,1],ht)
+    name,m,top,bt,ht=a; NK=1.5
+    v1,f1=mesh(m,[-.95,-.02,-.4],[.95,NK+.012,.42],.0085,lambda P:P[...,1]-NK,bt); v2,f2=mesh(m,[-m.hw,NK-.02,-m.hz],[m.hw,top,m.hz],.0034,lambda P:NK-.008-P[...,1],ht)
     v=np.concatenate([v1,v2]).astype('f4'); f=np.concatenate([f1,f2+len(v1)]); d,g,W=m.ev(v,True); e=.004; N=np.stack([m.ev(v+np.eye(3,dtype='f4')[i]*e)-m.ev(v-np.eye(3,dtype='f4')[i]*e) for i in range(3)],-1); N/=np.maximum(ln(N)[:,None],1e-6)
     fn=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]); 
     if (np.einsum('ij,ij->i',fn,N[f[:,0]])<0).mean()>.5: f=f[:,::-1]
     ao=np.ones(len(v))
     for s in (.012,.03,.07,.13): ao*=np.clip(.45+.55*m.ev(v+N*s)/s,0,1)
-    C=np.stack([m.g[i][0] for i in g])*(.3+.7*ao[:,None]); lay=np.array([m.g[i][1] for i in g]); ix=np.argsort(-W,1)[:,:4]; w=np.take_along_axis(W,ix,1); w/=w.sum(1,keepdims=True)
+    C=np.stack([m.g[i][0] for i in g])
+    if m.eyes:
+        X,Y,Z=v[:,0],v[:,1],v[:,2]; fc=(np.array([m.g[i][1] for i in g])==9)&(Y>1.49)&(np.abs(X)<.09); bl=lambda x,y,z,r:np.exp(-((np.abs(X)-x)**2+(Y-y)**2+(Z-z)**2)/r**2)
+        red=.30*bl(.043,1.597,.068,.022)+.22*bl(0,1.602,.103,.012)+.22*bl(.079,1.622,-.008,.02); drk=.34*bl(.0312,1.634,.08,.0165)+.12*bl(0,1.55,.075,.02)
+        C=np.where(fc[:,None],C*(1-drk[:,None])*np.stack([1+.10*red,1-.42*red,1-.45*red],-1),C)
+        if m.stub: C=np.where(fc[:,None],C*(1-(.30*np.clip((1.598-Y)/.02,0,1)*np.clip((Y-1.515)/.02,0,1)*np.clip((Z+.005)/.03,0,1))[:,None]),C)
+    C=C*(.3+.7*ao[:,None]); lay=np.array([m.g[i][1] for i in g]); ix=np.argsort(-W,1)[:,:4]; w=np.take_along_axis(W,ix,1); w/=w.sum(1,keepdims=True)
+    if m.eyes:
+        ex,ey,ez,ec=m.eyes; ic=hx(ec); av,an,ac,af=[],[],[],[]; nr,na=11,20
+        for sd in S:
+            b0=len(v)+sum(len(q) for q in av); R=np.array([0,.10,.17,.185,.27,.37,.405,.44,.62,.95,1.35])*1.0; pv=[];pc=[]
+            for i,a in enumerate(R):
+                for k in range(na):
+                    t=k/na*2*np.pi; dv=np.array([np.sin(a)*np.cos(t),np.sin(a)*np.sin(t),np.cos(a)]); yaw=sd*.045; dv=np.array([dv[0]*np.cos(yaw)+dv[2]*np.sin(yaw),dv[1],-dv[0]*np.sin(yaw)+dv[2]*np.cos(yaw)]); pv.append(dv)
+                    st=.8+.35*((k*7)%5)/4; c=np.array([.004,.003,.003]) if i<3 else ic*st*.8 if i==3 else ic*st*1.25 if i==4 else ic*st if i==5 else ic*.25 if i==6 else np.array([.42,.37,.34]) if i<9 else np.array([.40,.28,.25]); sh=1-.45*np.clip((dv[1]-.12)/.3,0,1); pc.append(c*sh)
+            pv=np.array(pv); av.append(pv*.0158+np.array([sd*ex,ey,ez])); an.append(pv); ac.append(np.array(pc))
+            for i in range(nr-1):
+                for k in range(na): q=[b0+i*na+k,b0+i*na+(k+1)%na,b0+(i+1)*na+k,b0+(i+1)*na+(k+1)%na]; af+=[[q[0],q[2],q[1]],[q[1],q[2],q[3]]]
+        k=sum(len(q) for q in av); v=np.concatenate([v]+av); N=np.concatenate([N]+an); C=np.concatenate([C]+ac); lay=np.concatenate([lay,np.full(k,17)]); ix=np.concatenate([ix,np.tile([4,0,0,0],(k,1))]); w=np.concatenate([w,np.tile([1.,0,0,0],(k,1))]); f=np.concatenate([f,np.array(af)])
     o=[v.astype('<f4').tobytes(),np.concatenate([(N*127).astype('i1'),np.zeros((len(v),1),'i1')],1).tobytes(),np.concatenate([np.sqrt(np.clip(C,0,1))*255,lay[:,None]],1).astype('u1').tobytes(),ix.astype('u1').tobytes(),(w*255).round().astype('u1').tobytes(),f.astype('<u2').tobytes()]
-    print(name,len(v),len(f),flush=True); return name,len(v),len(f),b''.join(o)
+    assert len(v)<65536; print(name,len(v),len(f),flush=True); return name,len(v),len(f),b''.join(o)
 S=[-1,1]; bn=lambda b,s:b+('L' if s>0 else 'R')
-def head(m,skin,hair,fem=0,beard=0,eye='3a2a1c',ears=0,hd=1):
-    f=.93 if fem else 1; sk=[('head',ell((0,1.668,-.012),(.076*f,.1,.097))),('head',ell((0,1.60,.022),(.061*f,.085,.068))),('head',ell((0,1.545,.045),(.036*f,.026,.036))),('head',cap((0,1.632,.092),(0,1.6,.112),.0075,.0125 if not fem else .010)),('neck',cap((0,1.44,-.015),(0,1.57,-.005),.056 if not fem else .046,.05 if not fem else .042))]
-    for s in S: sk+=[('head',ell((s*.041,1.592,.058),(.024,.022,.026))),('head',cap((s*.014,1.65,.092),(s*.05,1.652,.072),.0105 if not fem else .007)),('head',cap((s*.072*f,1.555,.0),(s*.03,1.538,.05),.016,.014)),('head',ell((s*.079*f,1.612,-.008),(.009,.03,.018)))]
-    if ears: sk+=[('head',cap((s*.08,1.62,-.01),(s*.12,1.675,-.045),.013,.003)) for s in S]
-    sock=un(*[ell((s*.032,1.628,.098),(.019,.0125,.02)) for s in S],ell((0,1.5655,.098),(.02,.0022,.012))); m.add(skin,9,.022,*[(b,sub(q,sock)) for b,q in sk])
-    m.add('8d4a3c' if not ears else '4a0f16',9,.008,('head',ell((0,1.5705,.0825),(.021,.0058,.009))),('head',ell((0,1.5605,.0815),(.018,.0065,.009)))); m.add('b9ae9c',0,0,*[('head',ell((s*.032,1.628,.073),(.0155,.0155,.0155))) for s in S]); m.add(eye,0,0,*[('head',ell((s*.0315,1.628,.0835),(.0085,.0085,.006))) for s in S])
-    m.add(hair,10,.006,*[('head',cap((s*.016,1.6545,.1015),(s*.052,1.659,.0785),.0042,.0028)) for s in S])
+def sun(k,*fs):
+    def f(p):
+        d=fs[0](p)
+        for g in fs[1:]:
+            e=g(p);h=np.clip(.5+.5*(e-d)/k,0,1);d=e*(1-h)+d*h-k*h*(1-h)
+        return d
+    return f
+def nz(q,a,f): return lambda p:q(p)+a*np.sin(p[...,0]*f+p[...,1]*40)*np.sin(p[...,1]*f*.7+p[...,2]*f)
+def locks(seed,n,fem=0,f=1.,top=1.0):
+    r=np.random.default_rng(seed); o=[]
+    for k in range(n):
+        u=(k+.5)/n; ph=np.arccos(1-u*(1.12 if fem else 1.02)); th=k*2.39996+r.uniform(-.2,.2); nx,ny,nz_=np.sin(ph)*np.sin(th),np.cos(ph),np.sin(ph)*np.cos(th)
+        P=np.array([nx*.079*f,1.681+ny*.102,-.018+nz_*.099])
+        if nz_>.30 and P[1]<1.712: continue
+        N=np.array([nx,ny,nz_]); D=np.array([.30*np.sign(nx or 1)*abs(nx)+.18,-.65-.5*(1-ny),-.75 if nz_<.45 else .15]) if not fem else np.array([nx*.5+(.10 if nx>0 else -.10),-1.,-.35]); D-=N*(D@N); D/=np.linalg.norm(D)+1e-6; L=r.uniform(.045,.066)*(1.25 if fem else 1); E=P+D*L; c=np.array([0,1.681,-.018]); q=(E-c)/np.array([.079*f,.102,.099]); E=c+(E-c)/np.linalg.norm(q)*r.uniform(1.02,1.075)
+        o.append(('head',cap(P,E,.0125*top,.0042)))
+    return o
+def head(m,skin,hair,fem=0,beard=0,eye='3a2a1c',ears=0,hd=1,old=0,seed=3):
+    f=.925 if fem else 1.; EY=1.634; EX=.0312; m.eyes=(EX,EY,.0675,eye)
+    side=[]
+    for s in S: side+=[ell((s*.037*f,1.605,.046),(.0215,.0185,.0215)),cap((s*.0570*f,1.590,-.004),(s*.0190*f,1.548,.043),.0115,.0110),cap((s*.018,1.6535,.0790),(s*.046*f,1.655,.0610),.0095 if not fem else .0065,.0085 if not fem else .006)]
+    base=sun(.026,ell((0,1.681,-.018),(.0765*f,.098,.0965)),ell((0,1.655,.034),(.062*f,.052,.052)),ell((0,1.588,.026),(.0505*f,.062,.052)),ell((0,1.541,.050),(.0225*f if not fem else .0165,.0175,.0215)),cap((0,1.590,.0625),(0,1.568,.0640),.0195,.0190),*side)
+    sk=[('head',base),('head',sun(.007,cap((0,1.641,.0835),(0,1.6065,.0985),.0052,.0070 if not fem else .0058),ell((0,1.6030,.0975),(.0080 if not fem else .0068,.0068,.0080)),*[ell((s*.0085,1.6010,.0895),(.0055,.0050,.0078)) for s in S])),('neck',cap((0,1.44,-.02),(0,1.575,-.012),.056 if not fem else .044,.050 if not fem else .040))]+[('head',ell((s*EX,EY,.0675),(.0178,.0172,.0172))) for s in S]
+    if not fem: sk+=[('neck',ell((0,1.507,.035),(.011,.013,.012)))]
+    ea=[]
+    for s in S:
+        if ears: ea+=[('head',cap((s*.074*f,1.625,-.006),(s*.112*f,1.688,-.040),.0125,.0026))]
+        else: ea+=[('head',sub(ell((s*.0795*f,1.622,-.008),(.0072,.0305,.0185)),ell((s*.0875*f,1.624,-.003),(.0062,.0200,.0110))))]
+    slit=[ell((s*EX,EY-.0004,.088),(.0142,.0052 if not fem else .0058,.014)) for s in S]; nost=[ell((s*.0052,1.5965,.0975),(.0024,.0020,.0048)) for s in S]; mo=ell((0,1.5722,.088),(.0235,.0010,.0100))
+    cut=un(*slit,*nost,mo); m.add(skin,9,.0085,*[(b,sub(q,cut)) for b,q in sk]); m.add(skin,9,.004,*ea)
+    LC={'1':'4a1116'}.get(str(ears),'a06a57' if not fem else 'a8574e'); m.add(LC,9,.004,*[('head',sub(ell((s*.0074,1.5752,.0785),(.0148,.0040,.0088)),mo)) for s in S],('head',sub(ell((0,1.5678,.0780),(.0190,.0050,.0096)),mo)))
+    m.add(hair,10,.004,*[('head',cap((s*.0125,1.6585,.0945),(s*.030,1.6632,.0885),.0040,.0044)) for s in S],*[('head',cap((s*.030,1.6632,.0885),(s*.0485*f,1.6570,.0745),.0044,.0026)) for s in S])
+    if fem: m.add('1c1210',0,0,*[('head',cap((s*(EX-.013),EY+.0032,.0815),(s*EX,EY+.0068,.0858),.0011,.0013)) for s in S],*[('head',cap((s*EX,EY+.0068,.0858),(s*(EX+.0150),EY+.0030,.0785),.0013,.0010)) for s in S])
     if hd:
-        cr=ell((0,1.676,-.02),(.086*f,.108,.103)); face=ell((0,1.60,.115),(.074,.075 if fem else .068,.085)); hp=[('head',sub(cr,face)),('head',cap((-.045,1.745,.055),(.05,1.755,.045),.022,.018))]
-        if fem: hp+=[('head',cap((0,1.66,-.08),(0,1.5,-.085),.066,.05)),('chest',cap((0,1.5,-.085),(.01,1.27,-.125),.05,.02))]+[('head',cap((s*.077,1.69,.03),(s*.082,1.5,.028),.02,.011)) for s in S]
-        else: hp+=[('head',cap((s*.075,1.67,.01),(s*.075,1.6,.012),.013,.007)) for s in S]
-        m.add(hair,10,.02,*[(b,(lambda q:lambda p:q(p)+.0028*np.sin(p[...,0]*260+p[...,1]*40)*np.sin(p[...,1]*30))(q)) for b,q in hp])
+        cr=ell((0,1.683,-.020),(.0815*f,.1045,.1015)); face=ell((0,1.600,.115),(.072,.083 if not fem else .090,.088)); hp=[('head',sub(cr,face,pl((0,-1,-.35),-1.590)))]+locks(seed,95 if not fem else 105,fem,f)
+        if fem:
+            r=np.random.default_rng(seed)
+            for k in range(26):
+                t=(k/25-.5)*2; a=t*2.05; x,z=np.sin(a)*.080*f,-.020-np.cos(a)*.092; e=r.uniform(-.01,.01); y1=1.40+r.uniform(-.035,.03)-.05*np.cos(a); hp+=[('head',cap((x,1.665,z),(x*1.07+e,1.53,z*1.03-.006),.0165,.0150)),('neck' if abs(t)<.6 else 'head',cap((x*1.07+e,1.53,z*1.03-.006),(x*1.02,y1,z*.98-.022),.0150,.0045))]
+            hp+=[('head',cap((s*.012,1.768,.045),(s*.066,1.700,.066),.016,.011)) for s in S]+[('head',cap((s*.066,1.700,.066),(s*.0745,1.610,.034),.011,.0065)) for s in S]
+        else: hp+=[('head',cap((s*.073,1.67,.012),(s*.0735,1.612,.013),.0085,.0035)) for s in S]+[('head',cap((-.05+k*.02,1.748-abs(k-2.5)*.004,.062-abs(k-2.5)*.006),(-.030+k*.021,1.728+(k%2)*.006,.083-abs(k-2.6)*.0075),.0125,.0045)) for k in range(6)]
+        m.add(hair,10,.0055,*[(b,nz(q,.0011,330)) for b,q in hp])
     if beard:
-        L=[0,.045,.2][beard]; be=[('head',sub(ell((0,1.552,.035),(.066,.05,.066)),ell((0,1.566,.11),(.027,.011,.04)),pl((0,1,.4),1.606)))]; 
-        if beard>1: be+=[('head',cap((0,1.53,.07),(0,1.36,.125),.042,.012))]
-        m.add(hair,10,.02,*[(b,(lambda q:lambda p:q(p)+.003*np.sin(p[...,0]*300+p[...,1]*50))(q)) for b,q in be],*[('head',cap((s*.004,1.584,.106),(s*.036,1.568,.084),.0085,.005)) for s in S])
+        r=np.random.default_rng(seed+9); be=[('head',sub(ell((0,1.553,.030),(.0585*f,.043,.0565)),ell((0,1.5710,.10),(.021,.0068,.045)),pl((0,1,.55),1.6225)))]; L=[0,.020,.15][beard]
+        for k in range(34 if beard>1 else 26):
+            t=(k%17)/16*2-1; a=t*1.35; y0=1.550-(k//17)*.016; x,z=np.sin(a)*.050,.022+np.cos(a)*.056; l=L*(1.15-abs(t)*.75)*r.uniform(.8,1.1); be+=[('head',cap((x,y0,z),(x*(.75 if beard>1 else 1),y0-l-.008,z+.012+(l*.22)),.0115,.0035))]
+        be+=[('head',cap((s*.003,1.5815,.0945),(s*.0265,1.5705,.0790),.0048,.0030)) for s in S]
+        if beard>1: be+=[('head',cap((s*.018,1.576,.088),(s*.030,1.515,.082),.0060,.0028)) for s in S]
+        m.add(hair,10,.006,*[(b,nz(q,.0010,300)) for b,q in be])
 def torso(g=0,f=0):
     w=.88 if f else 1; o=[('chest',ell((0,1.30,-.005),(.158*w+g,.17+g,.108+g))),('spine',ell((0,1.10,.0),(.128*w+g,.17+g,.095+g))),('hips',ell((0,.94,0),(.142+(.012 if f else 0)+g,.115+g,.105+g)))]+[('chest',ell((s*.15*w,1.40,-.01),(.065+g,.055+g,.06+g))) for s in S]
     return o+([('chest',ell((s*.062,1.3,.075),(.058+g,.056+g,.05+g))) for s in S] if f else [('chest',ell((s*.07,1.335,.06),(.075+g,.05+g,.045+g))) for s in S])
@@ -88,7 +139,7 @@ def arms(g=0,f=0,lo=0,hi=1):
     return o
 def hnd(g=0):
     o=[]
-    for s in S: o+=[(bn('ha',s),ell((s*.765,1.42,.002),(.05+g,.019+g,.04+g)))]+[(bn('ha',s),cap((s*.8,1.418,-.026+i*.0175),(s*(.868-abs(i-1.4)*.008),1.405,-.03+i*.02),.0092+g,.0072+g)) for i in range(4)]+[(bn('ha',s),cap((s*.745,1.415,.034),(s*.795,1.40,.066),.012+g,.009+g))]
+    for s in S: o+=[(bn('ha',s),ell((s*.765,1.42,.002),(.05+g,.019+g,.04+g)))]+[(bn('ha',s),cap((s*.798,1.418,-.027+i*.0175),(s*(.832-abs(i-1.4)*.004),1.404,-.028+i*.0185),.0092+g,.0083+g)) for i in range(4)]+[(bn('ha',s),cap((s*(.832-abs(i-1.4)*.004),1.404,-.028+i*.0185),(s*(.845-abs(i-1.4)*.006),1.372,-.027+i*.018),.0083+g,.0068+g)) for i in range(4)]+[(bn('ha',s),cap((s*.745,1.415,.034),(s*.795,1.40,.066),.012+g,.009+g))]
     return o
 def legs(g=0,f=0):
     o=[]
@@ -113,7 +164,7 @@ def cape(c,r=.012,w=.2,y1=.32):
         t=np.clip((1.46-p[...,1])/1.1,0,1); z=-.115-.10*t-.02*t*np.cos(p[...,0]*34)+.55*p[...,0]**2; return np.maximum((np.abs(p[...,2]-z)-r)*.7,np.maximum(np.abs(p[...,0])-w-.09*t,np.maximum(y1+.012*np.sin(p[...,0]*50)-p[...,1],p[...,1]-1.47)))
     return [('chest',f),('spine',lambda p:f(p)+np.maximum(0,p[...,1]-1.15)*.3),('hips',lambda p:f(p)+np.maximum(0,p[...,1]-.95)*.3)]
 def player(f,demon):
-    m=M(); sk='c99070' if not demon else '7c1f22'; head(m,sk,('6b2f16' if f else '3b2415') if not demon else '15100f',f,0,'3a2a1c' if not demon else 'ffb12e',demon); m.add(sk,9,.02,*hnd()); c=('3d5a4a' if f else '39495e') if not demon else '2b2430'
+    m=M(); sk=('c08a6c' if not f else 'c9977d') if not demon else ('7d2c2c' if not f else '8a3a3a'); head(m,sk,('5c2a16' if f else '33221a') if not demon else ('1a1216' if f else '17100f'),f,0,('4d6a4a' if f else '4a3524') if not demon else 'e08a1e',demon,seed=5+f+demon*2); m.stub=0 if f else 1; m.add(sk,9,.012,*hnd()); c=('3d5a4a' if f else '39495e') if not demon else '2b2430'
     m.add('cfc3a8' if not demon else '4b4048',12,.03,*torso(.008,f),*arms(.012,f)); m.add(c,12,.03,*[(b,inter(q,yb(.7,1.43),lambda p:.02-np.where(p[...,1]>1.3,np.abs(p[...,0])*3+ (1.44-p[...,1])*0,9))) for b,q in torso(.02,f)],*[(b,q) for b,q in skirt(1.02,.68,.152,.2,open=1)]); m.add('4c3a2a',12,.03,*legs(.006,f)); boots(m); belt(m,1.02,f=f)
     m.add('4a2f1c',11,.0,*[(bn('fa',s),inter(cap((s*.5,1.42,-.008),(s*.7,1.42,0),.055,.04),pl((-s,0,0),-.53),pl((s,0,0),.69))) for s in S],('chest',inter(un(*[q for _,q in torso(.03,f)]),lambda p:np.abs(p[...,1]-1.24-p[...,0]*1.1)-.017)))
     if demon:
@@ -121,17 +172,17 @@ def player(f,demon):
             pt=[(s*.045,1.735,.04),(s*.085,1.79,.03),(s*.118,1.84,-.01),(s*.125,1.89,-.06),(s*.105,1.93,-.10)]; m.add('201a1c',1,.012,*[('head',(lambda q:lambda p:q(p)+.0015*np.sin(p[...,1]*420))(cap(pt[i],pt[i+1],.022-i*.005,.017-i*.005))) for i in range(4)])
     return m
 def knight():
-    m=M(); head(m,'bd8765','4a3524',0,1,hd=0); m.add('5e636b',13,.03,*torso(.012),*arms(.012),*legs(.008),('neck',cap((0,1.42,-.01),(0,1.52,-.01),.075,.062)),*skirt(1.0,.70,.15,.2)); P=[]
+    m=M(); head(m,'b07a5c','4a3322',0,1,'5a6a74',hd=0,seed=11); m.add('5e636b',13,.03,*torso(.012),*arms(.012),*legs(.008),('neck',cap((0,1.42,-.01),(0,1.52,-.01),.075,.062)),*skirt(1.0,.70,.15,.2)); P=[]
     m.add('8f98a5',8,.012,*[(b,inter(q,yb(1.06,1.44))) for b,q in torso(.028)],*[('chest',cap((0,1.4,.105),(0,1.12,.115),.012))])
     for s in S: P+=[(bn('ua',s),sub(ell((s*(.215+.045*i),1.45-.022*i,-.01),(.082,.062,.088)),ell((s*(.215+.045*i),1.43-.022*i,-.01),(.076,.054,.08)),pl((0,1,0),1.415-.02*i) if 0 else lambda p:np.full(p.shape[:-1],-9.))) for i in range(3)]+[(bn('fa',s),cap((s*.5,1.42,-.008),(s*.69,1.42,0),.056,.042)),(bn('ua',s),ell((s*.46,1.42,-.02),(.05,.055,.055))),(bn('ha',s),ell((s*.765,1.42,.002),(.056,.027,.047))),(bn('sh',s),cap((s*.1,.45,.0),(s*.102,.12,-.005),.062,.05)),(bn('sh',s),ell((s*.098,.5,.02),(.06,.062,.055))),(bn('th',s),cap((s*.092,.82,.01),(s*.097,.58,.01),.092,.066)),(bn('ft',s),cap((s*.102,.052,-.02),(s*.108,.045,.115),.052,.044))]
     m.add('9aa3b0',8,0,*P); m.add('b58f45',8,0,*[(bn('ua',s),tor((s*.302,1.40,-.01),.075,.0055,0)) for s in S],('chest',inter(un(*[q for _,q in torso(.034)]),yb(1.425,1.44))))
     he=ell((0,1.675,-.012),(.1,.118,.118)); m.add('8f98a5',8,.004,('head',sub(shell(inter(he,yb(1.52,1.9)),.004),box((0,1.60,.12),(.046,.062,.08),.02),pl((0,1,0),1.5))),('head',cap((0,1.79,.055),(0,1.72,-.12),.012,.01)),('head',cap((0,1.70,.115),(0,1.63,.128),.007,.006))); m.add('b58f45',8,0,('head',inter(shell(grow(he,.006),.004),yb(1.665,1.683))))
     m.add('5b1620',12,.02,*cape(0),('chest',tor((0,1.455,-.02),.115,.03,1,1.1))); belt(m,1.03,g=.04); return m
 def mage():
-    m=M(); head(m,'c49a80','b9b4ab',0,2,'35506b',hd=0); m.add('c49a80',9,.02,*hnd()); C='2b3050'; m.add(C,12,.04,*torso(.022),*arms(.016),*skirt(1.06,.03,.15,.33,th=.014,wave=.022)); m.add(C,12,.0,*sleeve(.115,.42,.72)); m.add('8a7440',14,0,*[(bn('fa',s),inter(sub(cap((s*.42,1.42,-.01),(s*.72,1.40,-.008),.055,.119),cap((s*.52,1.42,-.01),(s*.78,1.40,-.008),.03,.108)),pl((-s,0,0),-.692),pl((s,0,0),.724))) for s in S],('hips',inter(un(*[q for _,q in torso(.034)]),yb(.985,1.035))),('hips',inter(skirt(1.05,.03,.157,.338,th=.016,wave=.022)[0][1],lambda p:np.abs(np.abs(p[...,0])-.035)-.012,lambda p:-p[...,2])))
-    ho=ell((0,1.655,-.03),(.118,.142,.13)); m.add('242844',12,.02,('head',sub(shell(ho,.008),ell((0,1.625,.13),(.078,.115,.12)))),('chest',shell(inter(ell((0,1.42,-.012),(.215,.115,.15)),yb(1.33,1.55)),.008)),('head',cap((0,1.72,-.13),(0,1.6,-.2),.05,.012))); m.add('4fa8c8',15,0,('chest',ell((0,1.335,.142),(.02,.026,.012)))); boots(m); return m
+    m=M(); head(m,'bd917a','b4afa6',0,2,'4a7090',hd=0,seed=12); m.add('c49a80',9,.02,*hnd()); C='2b3050'; m.add(C,12,.04,*torso(.022),*arms(.016),*skirt(1.06,.03,.15,.33,th=.014,wave=.022)); m.add(C,12,.0,*sleeve(.115,.42,.72)); m.add('8a7440',14,0,*[(bn('fa',s),inter(sub(cap((s*.42,1.42,-.01),(s*.72,1.40,-.008),.055,.119),cap((s*.52,1.42,-.01),(s*.78,1.40,-.008),.03,.108)),pl((-s,0,0),-.692),pl((s,0,0),.724))) for s in S],('hips',inter(un(*[q for _,q in torso(.034)]),yb(.985,1.035))),('hips',inter(skirt(1.05,.03,.157,.338,th=.016,wave=.022)[0][1],lambda p:np.abs(np.abs(p[...,0])-.035)-.012,lambda p:-p[...,2])))
+    ho=ell((0,1.655,-.03),(.118,.142,.13)); m.add('242844',12,.02,('head',sub(shell(ho,.008),ell((0,1.618,.14),(.070,.108,.125)))),('chest',shell(inter(ell((0,1.42,-.012),(.215,.115,.15)),yb(1.33,1.55)),.008)),('head',cap((0,1.72,-.13),(0,1.6,-.2),.05,.012))); m.add('4fa8c8',15,0,('chest',ell((0,1.335,.142),(.02,.026,.012)))); boots(m); return m
 def warden():
-    m=M(); head(m,'b0825f','7b7064',0,1,hd=0); m.add('4a3423',11,.02,*hnd(.003)); m.add('4d4436',12,.04,*torso(.02),*arms(.018),*skirt(1.04,.34,.155,.26,open=1,wave=.02)); m.add('33291f',12,.03,*legs(.01),*cape(0,w=.22,y1=.25),('chest',shell(inter(ell((0,1.425,-.015),(.22,.12,.155)),yb(1.31,1.5)),.01)),('neck',tor((0,1.49,-.01),.075,.03))); boots(m,h=.42); belt(m,1.02,g=.032); hat=lambda p:np.maximum(np.abs(p[...,1]-1.708-.10*(p[...,0]**2)*4+.12*np.maximum(p[...,2],0)-.02)-.006,np.hypot(p[...,0],p[...,2]+.01)-.205)*.8
+    m=M(); head(m,'a2724f','6f655a',0,1,'5a4a32',hd=0,seed=13); m.add('4a3423',11,.02,*hnd(.003)); m.add('4d4436',12,.04,*torso(.02),*arms(.018),*skirt(1.04,.34,.155,.26,open=1,wave=.02)); m.add('33291f',12,.03,*legs(.01),*cape(0,w=.22,y1=.25),('chest',shell(inter(ell((0,1.425,-.015),(.22,.12,.155)),yb(1.31,1.5)),.01)),('neck',tor((0,1.49,-.01),.075,.03))); boots(m,h=.42); belt(m,1.02,g=.032); hat=lambda p:np.maximum(np.abs(p[...,1]-1.708-.10*(p[...,0]**2)*4+.12*np.maximum(p[...,2],0)-.02)-.006,np.hypot(p[...,0],p[...,2]+.01)-.205)*.8
     m.add('2c2018',11,.015,('head',hat),('head',cap((0,1.73,-.012),(.012,1.80,-.03),.093,.07))); m.add('6e5a35',11,0,('head',tor((0,1.728,-.012),.095,.007))); return m
 F={1:[(.735,1.42),(.768,1.416),(.803,1.405),(.835,1.385)],-1:[(.735,1.42),(.77,1.423),(.79,1.402),(.772,1.383)]}
 def skel(war):
@@ -155,7 +206,8 @@ def skel(war):
     else: m.add('4a3a2c',12,0,('chest',shell(inter(ell((0,1.44,-.005),(.2,.07,.13)),lambda p:1.4+.02*np.sin(p[...,0]*60)-p[...,1]),.007)))
     return m
 if __name__=='__main__':
-    J=[('m0',player(0,0),1.96,4200,4200),('f0',player(1,0),1.96,4200,4600),('m1',player(0,1),2.0,4200,4600),('f1',player(1,1),2.0,4200,5000),('knight',knight(),1.96,6000,4200),('mage',mage(),1.96,5200,4400),('warden',warden(),1.96,5200,4000),('sk0',skel(0),1.96,8500,3000),('sk1',skel(1),1.96,9000,3600)]
+    pass
+    J=[('m0',player(0,0),1.86,4600,11000),('f0',player(1,0),1.86,4600,12000),('m1',player(0,1),2.0,4600,11500),('f1',player(1,1),2.0,4600,12500),('knight',knight(),1.86,6500,9500),('mage',mage(),1.86,5600,10000),('warden',warden(),1.9,5600,9500),('sk0',skel(0),1.96,8500,3000),('sk1',skel(1),1.96,9000,3600)]
     if len(sys.argv)>1: J=[j for j in J if j[0] in sys.argv[1:]]
     import os
     pid=os.fork(); mine=J[pid>0::2]
