@@ -29,10 +29,10 @@ const HG = {}; function handGeo(right, demon) { // правая рука зер�
 }
 export function hand(right, demon, g) {
   const s = right ? -1 : 1, bones = [new T.Bone()], fb = [];
-  for (const [y, l] of [[.032, .031], [.0105, .0345], [-.0115, .032], [-.0315, .026]]) { let par = bones[0], z = -.044, ch = []; for (let k = 0; k < 3; k++) { const b = new T.Bone(); b.position.set(k ? 0 : s * .001, k ? 0 : y, z); par.add(b); bones.push(b); par = b; z = -l * (1 - k * .17); ch.push(b); } fb.push(ch); }
+  for (const [y, l] of [[.0350, .0325], [.0118, .0365], [-.0115, .0340], [-.0336, .0270]]) { let par = bones[0], z = -.044, ch = []; for (let k = 0; k < 3; k++) { const b = new T.Bone(); b.position.set(k ? 0 : s * .001, k ? 0 : y, z); par.add(b); bones.push(b); par = b; z = -l * (1 - k * .17); ch.push(b); } fb.push(ch); }
   { let par = bones[0], ch = []; for (let k = 0; k < 2; k++) { const b = new T.Bone(); if (k) b.position.set(0, 0, -.034); else { b.position.set(s * .012, .036, .012); b.rotation.set(.75, -s * .35, 0); } par.add(b); bones.push(b); par = b; ch.push(b); } fb.push(ch); }
   const m = new T.SkinnedMesh(handGeo(right, demon), MP); m.add(bones[0]); bones[0].updateMatrixWorld(true); m.bind(new T.Skeleton(bones), new T.Matrix4()); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; if (g) m.scale.setScalar(.93); const c = [0, 0, 0, 0, 0];
-  m.userData = { c, tip: fb[0][2], pose(ix, gr, th, dt) { const w = [ix, gr, gr, gr, th]; for (let i = 0; i < 5; i++) { c[i] += (w[i] - c[i]) * Math.min(1, dt * 18); if (i < 4) fb[i].forEach((b, k) => { b.rotation.y = -s * (.12 + c[i] * [1.35, 1.6, 1.05][k]); b.rotation.x = k ? 0 : (1 - c[i]) * (i - 1.5) * -.055; }); else { fb[4][0].rotation.set(.75 - c[4] * .42, -s * (.35 + c[4] * .30), 0); fb[4][1].rotation.set(-c[4] * .30, -s * c[4] * .62, 0); } } } }; return m;
+  m.userData = { c, tip: fb[0][2], pose(ix, gr, th, dt) { const w = [ix, gr, gr, gr, th]; for (let i = 0; i < 5; i++) { c[i] += (w[i] - c[i]) * Math.min(1, dt * 18); if (i < 4) fb[i].forEach((b, k) => { b.rotation.y = -s * ([.05, .10, .08][k] + c[i] * [1.32, 1.62, 1.10][k]); b.rotation.x = k ? 0 : ((1 - c[i]) * .06 + .012) * (1.5 - i); }); else { fb[4][0].rotation.set(.75 - c[4] * .42, -s * (.35 + c[4] * .30), 0); fb[4][1].rotation.set(-c[4] * .30, -s * c[4] * .62, 0); } } } }; return m;
 }
 // руки целиком: от плеча до кисти, локоть считается сам
 export class Arms {

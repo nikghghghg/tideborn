@@ -11,12 +11,12 @@ def smin(L,k):
 def rotE(x,y,z): # Euler XYZ как в three
     cx,sx,cy,sy,cz,sz=np.cos(x),np.sin(x),np.cos(y),np.sin(y),np.cos(z),np.sin(z)
     return np.array([[cy*cz,-cy*sz,sy],[cx*sz+sx*cy*0+sx*sy*cz,cx*cz-sx*sy*sz,-sx*cy],[sx*sz-cx*sy*cz,sx*cz+cx*sy*sz,cx*cy]])
-F=[(.032,.031,.0098),(.0105,.0345,.0102),(-.0115,.032,.0096),(-.0315,.026,.0086)]
+F=[(.0350,.0325,.0088),(.0118,.0365,.0091),(-.0115,.0340,.0087),(-.0336,.0270,.0077)] # y, длина фаланги, толщина: между пальцами остаётся просвет
 def fingers(): # отрезки костей
     o=[]
     for i,(y,l,r) in enumerate(F):
         z=-.044
-        for k in range(3): L=l*(1-k*.17); o.append((1+i*3+k,(.001,y,z),(.001,y,z-L),r*(1-k*.06),r*(1-(k+1)*.06))); z-=L
+        for k in range(3): L=l*(1-k*.17); o.append((1+i*3+k,(.001,y,z),(.001,y,z-L),r*(1.04-k*.075),r*(1.04-(k+1)*.075))); z-=L
     a=np.array([.012,.036,.012]); d=rotE(.75,-.35,0)@np.array([0,0,-1.]); b=a+d*.034; c=b+d*.032; o+=[(13,tuple(a),tuple(b),.0125,.0112),(14,tuple(b),tuple(c),.0112,.0092)]; return o,d
 def out(name,G,lo,hi,h,tgt,nb):
     ax=[np.arange(l,u+h,h,'f4') for l,u in zip(lo,hi)]; sh=[len(a) for a in ax]; vol=np.empty(sh,'f4')
@@ -27,7 +27,7 @@ def out(name,G,lo,hi,h,tgt,nb):
             q=[f(p) for b,f in ps]; ds.append(smin(q,k))
             if full:
                 W=np.zeros((len(p),nb)); m=np.min(q,0)
-                for (b,f),d in zip(ps,q): np.maximum.at(W.T,b,np.exp(-(d-m)/.0045))
+                for (b,f),d in zip(ps,q): np.maximum.at(W.T,b,np.exp(-(d-m)/(.0045 if nb==1 else .0032)))
                 Ws.append(W/W.sum(1,keepdims=True))
         D=np.stack(ds,0); g=D.argmin(0)
         return (D.min(0),g,np.stack(Ws,0)[g,np.arange(len(p))]) if full else D.min(0)
@@ -47,26 +47,33 @@ def out(name,G,lo,hi,h,tgt,nb):
     o=[v.astype('<f4').tobytes(),np.concatenate([(N*127).astype('i1'),np.zeros((len(v),1),'i1')],1).tobytes(),np.concatenate([np.sqrt(np.clip(C,0,1))*255,lay[:,None]],1).astype('u1').tobytes(),ix.astype('u1').tobytes(),(w*255).round().astype('u1').tobytes(),f.astype('<u2').tobytes()]
     assert len(v)<65536; open('out/p_%s.bin'%name,'wb').write(b''.join(o)); json.dump({'v':len(v),'f':len(f)},open('out/p_%s.json'%name,'w')); print(name,len(v),len(f),flush=True)
 def handG(dem,cap_=cap):
-    fs,td=fingers(); K='8a2a26' if dem else 'c98f6c'; sk=[(0,ell((-.001,.006,-.004),(.0175,.040,.050))),(0,ell((.0,-.012,.004),(.0165,.032,.046))),(0,ell((.010,.024,.020),(.0155,.019,.032))),(0,ell((.009,-.024,.018),(.0135,.0165,.034))),(0,cap((0,.002,.030),(0,.001,.085),.0235,.0225))]
-    for b,a,c,r,q in fs: sk+=[(b,cap(a,c,r,q)),(b,ell(tuple(np.array(a)+np.array([-.0022 if b<13 else 0,0,0])),(r*1.04,r*1.04,r*1.0)))]+([(b,ell(tuple((np.array(a)*.45+np.array(c)*.55)+np.array([r*.28,0,0])),(r*.86,r*.86,abs(a[2]-c[2])*.42)))] if b<13 else [])
-    for i,(y,l,r) in enumerate(F): sk.append((0,cap((-.006,y*.55,.022),(-.0055,y,-.040),.0052,.0072)))   # сухожилия
-    G=[(K,9,.0021,sk)]
+    fs,td=fingers(); K='8a2a26' if dem else 'c98f6c'
+    palm=[(0,ell((-.001,.006,-.004),(.0175,.041,.050))),(0,ell((.0,-.012,.004),(.0165,.034,.046))),(0,ell((.010,.024,.020),(.0155,.019,.032))),(0,ell((.009,-.024,.018),(.0135,.0175,.034))),(0,cap((0,.002,.030),(0,.001,.085),.0235,.0225))]
+    for i,(y,l,r) in enumerate(F): palm.append((0,cap((-.006,y*.55,.022),(-.0055,y,-.040),.0052,.0070)))   # сухожилия
+    for y in (.0234,.0001,-.0226): palm.append((0,ell((.003,y,-.043),(.0085,.0088,.0075))))              # перепонки у основания, двигаются с ладонью
+    # каждый палец отдельным телом: свои кости, рядом стоящий палец на него не влияет
+    G=[(K,9,.0020,palm)]
+    for i in range(5):
+        p=[]
+        for b,a,c,r,q in (fs[i*3:i*3+3] if i<4 else fs[12:]):
+            a_,c_=np.array(a),np.array(c); p.append((b,cap(a,c,r,q)))
+            if i<4: k=b-1-i*3; p.append((b,ell(tuple(a_+np.array([-.0016,0,0])),(r*(1.02 if k==0 else 1.07),r*(1.0 if k==0 else 1.05),r*1.0)))); p.append((b,ell(tuple(a_*.42+c_*.58+np.array([r*.26,0,0])),(r*.84,r*.88,abs(a[2]-c[2])*.40))))   # сустав и подушечка
+            else: p.append((b,ell(tuple(a_),(r*1.05,r*1.05,r*1.0))))
+        root=[(0,cap(tuple(np.array(fs[i*3][1])+np.array([-.0005,0,.014])),fs[i*3][1],fs[i*3][3]*.98,fs[i*3][3]*.98))] if i<4 else [(0,ell((.010,.024,.020),(.0140,.0175,.028)))]
+        G.append((K,9,.0013,root+p))
     tips=[f for f in fs if f[0] in (3,6,9,12)]+[fs[-1]]
-    if dem: G.append(('16100f',16,0,[(b,cap(tuple(np.array(c)*.8+np.array(a)*.2+np.array([-.003,0,0])),tuple(np.array(c)+(np.array(c)-np.array(a))/np.linalg.norm(np.array(c)-np.array(a))*.024+np.array([.007,0,0])),.0068,.0007)) for b,a,c,r,q in tips]))
+    if dem:
+        for b,a,c,r,q in tips: G.append(('16100f',16,0,[(b,cap(tuple(np.array(c)*.8+np.array(a)*.2+np.array([-.003,0,0])),tuple(np.array(c)+(np.array(c)-np.array(a))/np.linalg.norm(np.array(c)-np.array(a))*.024+np.array([.007,0,0])),.0062,.0007))]))
     else:
-        nl=[]
         for b,a,c,r,q in tips:
-            a,c=np.array(a),np.array(c); d=(c-a)/np.linalg.norm(c-a); up=np.array([-1.,0,0]) if b<13 else np.array([-.75,.45,-.2]); up=up-d*(up@d); up/=np.linalg.norm(up); ct=c-d*.0015+up*q*.80; R=np.stack([np.cross(up,d),up,d],1); nl.append((b,(lambda ct,R,q:lambda p:(lambda u:ell((0,0,0),(q*.72,.0022,q*.98))(u))((p-ct)@R))(ct.astype('f4'),R.astype('f4'),q)))
-        G.append(('dcae94',11,0,nl))
-    # перчатка без пальцев
-    gl=lambda t:un(*[grow(f,t) for b,f in sk[:5]]); cut=lambda f:inter(f,pl((0,0,-1),.0405),pl((0,0,1),.064)); gs=[(0,cut(grow(lambda p:smin([f(p) for b,f in sk[:5]]+[f(p) for b,f in sk[5:] if b in(1,4,7,10,13)],.0021),.0026)))]
-    for i in range(4): b=1+i*3; b0,a,c,r,q=fs[i*3]; e=tuple(np.array(a)+np.array([0,0,-.013])); gs+=[(b,inter(cap(a,e,r+.0028,r+.0028),pl((0,0,-1),-a[2]+.014-.0)))]
-    a,c=np.array(fs[12][1]),np.array(fs[12][2]); gs.append((13,inter(cap(tuple(a),tuple(a+td*.017),.0158,.0146),lambda p,n=td.astype('f4'),k=float(td@(a+td*.018)):p@n-k)))
-    L='2c1a18' if dem else '4a2f1e'; G.append((L,11,.0016,gs))
+            a,c=np.array(a),np.array(c); d=(c-a)/np.linalg.norm(c-a); up=np.array([-1.,0,0]) if b<13 else np.array([-.75,.45,-.2]); up=up-d*(up@d); up/=np.linalg.norm(up); ct=c-d*.0015+up*q*.80; Rm=np.stack([np.cross(up,d),up,d],1); G.append(('dcae94',11,0,[(b,(lambda ct,Rm,q:lambda p:(lambda u:ell((0,0,0),(q*.70,.0022,q*.98))(u))((p-ct)@Rm))(ct.astype('f4'),Rm.astype('f4'),q))]))
+    # перчатка без пальцев: ладонь и отдельная гильза на каждый палец
+    L='2c1a18' if dem else '4a2f1e'; cut=lambda f:inter(f,pl((0,0,-1),.0485),pl((0,0,1),.064)); G.append((L,11,0,[(0,cut(grow(lambda p:smin([f(p) for b,f in palm],.0024),.0034)))]))
+    for i in range(4): b=1+i*3; b0,a,c,r,q=fs[i*3]; a_=np.array(a); G.append((L,11,.0010,[(0,inter(cap(tuple(a_+np.array([0,0,.012])),a,r+.0032,r+.0034),pl((0,0,1),a[2]+.012))),(b,inter(cap(a,tuple(a_+np.array([0,0,-.012])),r+.0034,r+.0031),pl((0,0,-1),-a[2]+.0125)))]))
+    a,c=np.array(fs[12][1]),np.array(fs[12][2]); G.append((L,11,0,[(13,inter(cap(tuple(a),tuple(a+td*.017),.0156,.0142),lambda p,n=td.astype('f4'),k=float(td@(a+td*.018)):p@n-k))]))
     G.append(('191010' if dem else '2c1b11',11,0,[(0,tor((0,.001,.058),.0278,.0034,2)),(0,tor((0,.001,.067),.0276,.0030,2))]))
-    G.append(('b08d4a',8,0,[(0,box((-.0285,.002,.0625),(.0028,.0085,.0085),.0015))]+[(0,ell((-.0195,y*.78,-.030),(.0026,.0036,.0036))) for y,_,_ in F]))
-    # нашивка на тыльной стороне
-    G.append(('6e1518' if dem else '6a4a2c',11,0,[(0,inter(grow(sk[0][1],.0044),lambda p:np.abs(p[...,1]-.004)-.017-(.012-p[...,2]*.0)*.0+np.maximum(0,p[...,2]-.010)*.9,pl((0,0,-1),.026),pl((1,0,0),-.006)))]))
+    G.append(('b08d4a',8,0,[(0,box((-.0285,.002,.0625),(.0028,.0085,.0085),.0015))]+[(0,ell((-.0195,y*.80,-.028),(.0026,.0036,.0036))) for y,_,_ in F]))
+    G.append(('6e1518' if dem else '6a4a2c',11,0,[(0,inter(grow(palm[0][1],.0044),lambda p:np.abs(p[...,1]-.004)-.017-(.012-p[...,2]*.0)*.0+np.maximum(0,p[...,2]-.010)*.9,pl((0,0,-1),.026),pl((1,0,0),-.006)))]))
     return G
 def armG(kind): # от запястья (z=0) к локтю (z=.25)
     if kind=='a0': c1,c2,c3,mt='5a3a24','33404e','b08d4a',11
@@ -83,6 +90,6 @@ def upG(kind): # плечо: z=0 локоть, z=.27 плечо
 if __name__=='__main__':
     A=sys.argv[1:] or ['h0','h1','a0','a1','a2','u0','u1','u2']
     for n in A:
-        if n[0]=='h': out(n,handG(n=='h1'),(-.040,-.062,-.165),(.050,.092,.080),.00125,5200,15)
+        if n[0]=='h': out(n,handG(n=='h1'),(-.040,-.062,-.172),(.050,.094,.080),.00095,8200,15)
         elif n[0]=='a': out(n,armG(n),(-.062,-.062,-.012),(.062,.062,.275),.0022,2200,1)
         else: out(n,upG(n),(-.078,-.078,-.07),(.078,.078,.35),.0036,1200,1)

@@ -59,13 +59,14 @@ const lavaM = new T.ShaderMaterial({ uniforms: { t: LV }, vertexShader: 'varying
    void main(){vec2 p=w.xz*1.3;p+=vec2(n(p*.7+t*.13),n(p*.7-t*.11+9.))*1.6;float a=n(p+vec2(0.,-t*.22))*.6+n(p*2.3-t*.12)*.3+n(p*5.1)*.1,k=smoothstep(.36,.62,a);vec3 c=mix(vec3(1.7,.62,.10),vec3(.85,.10,.012),smoothstep(.2,.46,a));c=mix(c,vec3(.045,.02,.018),k);c+=vec3(1.4,.9,.3)*pow(max(0.,1.-abs(a-.33)*9.),2.)*.6;gl_FragColor=vec4(c,1.);
    #include <colorspace_fragment>
    }` });
+const waterM = new T.ShaderMaterial({ uniforms: { t: LV }, vertexShader: lavaM.vertexShader, fragmentShader: lavaM.fragmentShader.replace(/vec3 c=mix[^]*?gl_FragColor=vec4\(c,1\.\);/, 'float r=pow(max(0.,1.-abs(a-.42)*8.),3.);vec3 c=mix(vec3(.01,.10,.14),vec3(.04,.38,.42),smoothstep(.2,.7,a))+vec3(.55,1.,.95)*r*.55;gl_FragColor=vec4(c,1.);') });
 export async function gun(b) { const u = new Uint8Array(b); if (u[0] !== 31 || u[1] !== 139) return b; return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }
 export function world(id, m0, b0) {
   const m = m0 || js(id + 'J'), b = b0 || raw(id + 'B'), G = new T.Group(), P = [], I = []; let vo = 0;
   m.chunks.forEach((c, ci) => {
     const p = new Uint16Array(b, c.p, c.nv * 4), n = new Int8Array(b, c.n, c.nv * 4), f = new Float32Array(c.nv * 3); for (let i = 0; i < c.nv; i++) for (let k = 0; k < 3; k++) f[i * 3 + k] = p[i * 4 + k] / 65535 * m.size[k] + m.min[k];
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(f, 3)); g.setAttribute('normal', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(n, 4), 3, 0, true)); g.setAttribute('uv', new T.BufferAttribute(new Uint16Array(b, c.u, c.nv * 2), 2, true)); g.setAttribute('bake', new T.BufferAttribute(new Uint8Array(b, c.b, c.nv * 4), 4, true)); const ix = new (c.w === 4 ? Uint32Array : Uint16Array)(b, c.i, c.ni); g.setIndex(new T.BufferAttribute(ix, 1)); g.computeBoundingSphere();
-    const lv = c.k === 'lava', q = new T.Mesh(g, lv ? lavaM : (id === 'island' && ci === 0) || c.k === 'T' ? MT : MS); q.receiveShadow = q.castShadow = !lv; if (lv) q.userData.ns = 1; q.matrixAutoUpdate = false; if (q.material === MT) G.ter = q; G.add(q); if (lv || c.k?.[0] === 'n') return; P.push(f); for (let i = 0; i < ix.length; i++) I.push(ix[i] + vo); vo += c.nv;
+    const lv = c.k === 'lava', q = new T.Mesh(g, lv ? lavaM : c.k === 'nwater' ? waterM : (id === 'island' && ci === 0) || c.k === 'T' ? MT : MS); q.receiveShadow = q.castShadow = !lv; if (lv) q.userData.ns = 1; q.matrixAutoUpdate = false; if (q.material === MT) G.ter = q; G.add(q); if (lv || c.k?.[0] === 'n') return; P.push(f); for (let i = 0; i < ix.length; i++) I.push(ix[i] + vo); vo += c.nv;
   });
   const cg = new T.BufferGeometry(), all = new Float32Array(vo * 3); let o = 0; for (const f of P) { all.set(f, o); o += f.length; } cg.setAttribute('position', new T.BufferAttribute(all, 3)); cg.setIndex(new T.BufferAttribute(new Uint32Array(I), 1)); return { G, ter: G.ter, meta: m, bvh: new MeshBVH(cg) };
 }

@@ -14,6 +14,6 @@ for (const [n, L] of Object.entries(packs)) { const h = {}, P = []; let o = 0; f
 const code = put('game', zlib.gzipSync(Buffer.from(r.outputFiles[0].text), { level: 9 }), '.bin'); list.push(code);
 const p = fs.readFileSync('v2/page.html', 'utf8'), i = p.indexOf('<canvas'), boot = `<script type="module">${fs.readFileSync('v2/boot.js', 'utf8').replace('/*LIST*/[]', JSON.stringify(list))}</script>`;
 fs.writeFileSync(O + 'index.html', `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n<style>[hidden]{display:none!important}</style>\n${p.slice(0, i).replace(/<meta name="claude:[^>]*>\n/g, '')}</head><body>${p.slice(i)}${boot}</body></html>`);
-for (const n of ['jungle', 'snow', 'volcano', 'capital', 'haunt', 'dun']) { for (const e of ['.json', '.bin', 'L.json', 'L.bin']) if (fs.existsSync('out/i_' + n + e)) fs.copyFileSync('out/i_' + n + e, O + 'isl/i_' + n + e); }
+for (const n of ['jungle', 'snow', 'volcano', 'capital', 'haunt', 'dun1', 'dun2', 'dun3', 'dun4', 'dun5']) { for (const e of ['.json', '.bin', 'L.json', 'L.bin']) if (fs.existsSync('out/i_' + n + e)) fs.copyFileSync('out/i_' + n + e, O + 'isl/i_' + n + e); }
 for (const n of ['jungle', 'snow', 'volcano', 'capital', 'haunt', 'boss', 'dun']) fs.copyFileSync('out/m_' + n + '.mp3', O + 'snd/m_' + n + '.mp3');
 fs.rmSync(O + 'tideborn.html', { force: true }); console.log((sum / 1e6).toFixed(1), 'МБ', list.map(x => x[0].split('/')[1].split('-')[0] + ' ' + (x[1] / 1e6).toFixed(1)).join(', '));
