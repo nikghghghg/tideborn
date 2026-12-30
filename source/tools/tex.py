@@ -9,7 +9,9 @@ for i,c in enumerate(cols): own.paste(tuple(int(c[j:j+2],16) for j in (0,2,4)),(
 src.append(own); 
 def demon(im):
     a=np.asarray(im).astype(float)/255; m=(a[...,0]>.82)&(a[...,1]>.5)&(a[...,1]<.86)&(a[...,2]>.38)&(a[...,2]<.76)&(a[...,0]-a[...,2]>.18); l=a.mean(-1); o=a.copy(); o[m]=np.stack([.22+.42*l,.03+.13*l,.06+.15*l],-1)[m]; return Image.fromarray((o*255).astype('uint8'))
-src+=[demon(src[2]),demon(src[4]),src[7],src[7]]; at=Image.new('RGB',(1024,768))
+own2=Image.new('RGB',(256,256)); c2=['2a2628','1c1a26','4b4648','a8d8f0','f2f7fc','5f9fc4','2f5a2a','7fb23a','5a6e34','e8e4da','d8a63a','7a4fb0','2fa89a','9c3f30','e7a2b4','3a2a20']
+for i,c in enumerate(c2): own2.paste(tuple(int(c[j:j+2],16) for j in (0,2,4)),((i%4)*64,(i//4)*64,(i%4)*64+64,(i//4)*64+64))
+src+=[demon(src[2]),demon(src[4]),own2,src[7]]; at=Image.new('RGB',(1024,768))
 for i,s in enumerate(src): at.paste(s,((i%4)*256,(i//4)*256))
 import colorsys
 def grade(im):

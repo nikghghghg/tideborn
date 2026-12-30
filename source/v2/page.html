@@ -15,8 +15,9 @@ p{margin:6px 0;font-size:16px}#err{color:#ffb0a6}#tb,#js{display:none}
 #tb button[hidden]{display:none}#tb canvas{width:58%;height:58%;display:block;margin-top:-10px;pointer-events:none}#tb span{position:absolute;left:-8px;right:-8px;bottom:3px;font:800 11px/1 "Alegreya Sans",system-ui;text-align:center;text-shadow:0 1px 3px #000,0 0 4px #000;pointer-events:none;overflow-wrap:break-word}
 #tb button.dn{transform:scale(.92);background:#4a5a80e0}#tb button.sel,#tb button.hot{border-color:#ffe08a;background:#6a4a18d8;box-shadow:0 0 14px #f4c45a99}
 #tb #tf{right:var(--r);bottom:var(--b);width:94px;height:94px}#tb #tf.rdy{background:#8a5a18dc;border-color:#ffe08a}#tb #tf span{font-size:13px;bottom:10px}#tb #tj{right:calc(var(--r) + 108px);bottom:var(--b)}#tb #t2{right:calc(var(--r) + 92px);bottom:calc(var(--b) + 74px);width:68px;height:68px}#tb #th{right:calc(var(--r) + 14px);bottom:calc(var(--b) + 108px)}
+#tb #tw{right:calc(var(--r) + 96px);bottom:calc(var(--b) + 146px);width:52px;height:52px}
 #top{position:absolute;top:max(10px,env(safe-area-inset-top,0px));right:var(--r);display:flex;gap:8px}#tb #top button{position:relative;width:46px;height:46px}#top span{display:none}#top canvas{margin:0!important}
-#sk{position:absolute;right:var(--r);bottom:calc(var(--b) + 184px);display:flex;flex-wrap:wrap-reverse;flex-direction:row-reverse;gap:8px;width:272px}#tb #sk button{position:relative}
+#sk{position:absolute;right:var(--r);bottom:calc(var(--b) + 206px);display:flex;flex-wrap:wrap-reverse;flex-direction:row-reverse;gap:8px;width:272px}#tb #sk button{position:relative}
 #tb.ui>button,#tb.ui #sk,#tb.ui #aim{display:none}#aim{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#fff8;box-shadow:0 0 0 1.5px #0007}
 #dr{position:fixed;inset:0;width:100%;height:100%;touch-action:none;background:#0a0e1a59}#dr[hidden]{display:none}
 .touch #js.on{display:block;position:fixed;width:112px;height:112px;margin:-56px;border-radius:50%;border:2px solid #fff6;background:#1d243355;pointer-events:none}#js i{position:absolute;left:32px;top:32px;width:44px;height:44px;border-radius:50%;background:#fff6e4aa}
@@ -24,4 +25,4 @@ p{margin:6px 0;font-size:16px}#err{color:#ffb0a6}#tb,#js{display:none}
 </style>
 <canvas id="c"></canvas>
 <main id="menu"><div><h1>Tideborn</h1><p id="load">Loading the island...</p><div id="go" hidden><button id="vr" disabled>Enter VR</button><button id="flat">Play on this screen</button><p id="novr">No headset here. Open this page in the Quest browser for VR.</p><p id="err" role="status"></p></div></div></main>
-<canvas id="dr" hidden></canvas><div id="js"><i></i></div><div id="tb"><i id="aim"></i><div id="top"><button id="ti"></button><button id="tg"></button><button id="tm"></button></div><div id="sk"></div><button id="th" hidden></button><button id="t2" hidden></button><button id="tj"></button><button id="tf" hidden></button></div>
+<canvas id="dr" hidden></canvas><div id="js"><i></i></div><div id="tb"><i id="aim"></i><div id="top"><button id="ti"></button><button id="tg"></button><button id="tm"></button></div><div id="sk"></div><button id="th" hidden></button><button id="tw" hidden></button><button id="t2" hidden></button><button id="tj"></button><button id="tf" hidden></button></div>
