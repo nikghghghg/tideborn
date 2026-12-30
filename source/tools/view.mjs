@@ -1,0 +1,10 @@
+import http from 'http';import fs from 'fs';import {createRequire} from 'module';const {chromium}=createRequire('/opt/npm-tools/')('playwright');
+const srv=http.createServer((q,r)=>{const p='.'+decodeURIComponent(q.url.split('?')[0]);try{const b=fs.readFileSync(p);r.setHeader('content-type',p.endsWith('js')?'text/javascript':p.endsWith('html')?'text/html':p.endsWith('png')?'image/png':'application/octet-stream');r.end(b)}catch(e){r.statusCode=404;r.end()}}).listen(8200);
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:1400,height:1000}});p.on('pageerror',e=>console.log(e.message));await p.goto('http://localhost:8200/tools/view.html');await p.waitForFunction('window.ready');
+const A='a/KayKit-Character-Pack-Adventures-1.0/addons/kaykit_character_pack_adventures/',S='a/KayKit-Character-Pack-Skeletons-1.0/addons/kaykit_character_pack_skeletons/',D='a/KayKit-Dungeon-Remastered-1.0/addons/kaykit_dungeon_remastered/Assets/gltf/',H='a/KayKit-Medieval-Hexagon-Pack-1.0/addons/kaykit_medieval_hexagon_pack/Assets/gltf/';
+const ls=(d,re)=>fs.readdirSync(d).filter(f=>/gl(tf|b)$/.test(f)&&re.test(f)).map(f=>['/'+d+f]);
+const go=async(n,l,c,z)=>{const o=await p.evaluate(([l,c,z])=>show(l,c,z),[l,c,z]);await(await p.$('canvas')).screenshot({path:process.env.OUT+'/'+n+'.png'});console.log(n+'\n'+o.map((x,i)=>i+' '+x).join('\n'))};
+await go('chars',[...['Barbarian','Knight','Mage','Rogue','Rogue_Hooded'].map(n=>['/'+A+'Characters/gltf/'+n+'.glb','Idle',.3,1]),...['Mage','Minion','Rogue','Warrior'].map(n=>['/'+S+'Characters/gltf/Skeleton_'+n+'.glb','Idle',.3,0])],5,280);
+await go('hexa',[...ls(H+'buildings/blue/',/./),...ls(H+'buildings/neutral/',/./),...ls(H+'decoration/nature/',/./),...ls(H+'decoration/props/',/./)],12,116);
+await go('weap',[...ls(A+'Assets/gltf/',/sword|spell|wand|staff|mug|shield/),...ls(D,/wall|pillar|rubble|stairs|floor_t|floor_w|floor_f/)],12,116);
+await b.close();process.exit()
