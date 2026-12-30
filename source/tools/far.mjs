@@ -1,3 +1,3 @@
 // силуэты островов для горизонта: сетка высот, цвет, деревья, дома
-import fs from 'fs'; import T2 from 'path'; void T2; const N = 46, F = ['island', 'i_jungle', 'i_snow', 'i_volcano', 'i_capital'];
+import fs from 'fs'; import T2 from 'path'; void T2; const N = 46, F = ['island', 'i_jungle', 'i_snow', 'i_volcano', 'i_capital', 'i_haunt'];
 fs.writeFileSync('out/far.json', JSON.stringify(F.map(n => { const m = JSON.parse(fs.readFileSync(`out/${n}.json`)), { S, M, d } = m.hf, h = []; for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) h.push(Math.round(d[Math.round(j / N * M) * (M + 1) + Math.round(i / N * M)] / 5)); return { S, N, h, t: m.trees.filter((_, i) => i % Math.ceil(m.trees.length / 80) === 0).map(t => [t[1], t[2], t[3], t[5]].map(v => +v.toFixed(1))), o: m.obst.filter(o => o[2] >= 1.8).map(o => o.map(v => +v.toFixed(1))) }; })));
