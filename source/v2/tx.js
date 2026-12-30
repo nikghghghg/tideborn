@@ -1,5 +1,7 @@
 // тексты островов, лавок и новых способностей: английский, греческий, русский
 export const TX = {
+  boats: ['Boats', 'Βάρκες', 'Лодки'], boMy: ['My boats', 'Οι βάρκες μου', 'Мои лодки'], boOwn: ['Yours forever', 'Δική σου για πάντα', 'Твоя навсегда'], boCall: ['Call', 'Κάλεσε', 'Вызвать'], boNoY: ['Not bought', 'Δεν αγοράστηκε', 'Не куплена'], aMy: ['Your boat', 'Η βάρκα σου', 'Твоя лодка'], boHere: ['Your boat is here: {n} m', 'Η βάρκα σου είναι εδώ: {n} μ', 'Лодка рядом: {n} м. Иди по стрелке'],
+  boTip: ['A called boat appears at the shore closest to you. Buy new ones from the boatman at the pier', 'Η βάρκα εμφανίζεται στην πιο κοντινή ακτή. Αγόρασε νέες από τον βαρκάρη', 'Лодка появится у берега, который ближе всего к тебе. Новые покупай у лодочника на причале'],
   cuAll: ['All skills are yours', 'Όλες οι ικανότητες δικές σου', 'Все способности открыты'], bSw: ['Waiting at the pier: {n}', 'Στην προβλήτα: {n}', 'У причала стоит: {n}'], boSlU: ['Sail up', 'Πανί πάνω', 'Парус поднят'], boSlD: ['Sail down', 'Πανί κάτω', 'Парус спущен'],
   boX1: ['Squeeze your hands and pull the oars to you. The trigger brakes', 'Σφίξε τα χέρια και τράβα τα κουπιά. Η σκανδάλη φρενάρει', 'Сожми руки и тяни вёсла к себе. Курок тормозит'],
   boX2: ['Pull the red knot down: that is the sail. Turn the wheel with your hands', 'Τράβα τον κόκκινο κόμπο για πανί. Στρίψε το τιμόνι', 'Дёрни красный узел вниз: это парус. Руль крути руками'],
