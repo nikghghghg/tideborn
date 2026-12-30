@@ -118,4 +118,17 @@ def boss(): # до минор, 144, хор, медь, тайко, струнны
     for o in (8,16,24): mel(m,B,o*bar,M,lambda n,d:bow(n,d*.95,.20,1.8,.05,.25,5.8),-.2)
     mel(m,B,16*bar,M,lambda n,d:choir(n,d*.93,.26,0,.06,.3),.1); mel(m,B,24*bar,M,lambda n,d:bow(n+12,d*.95,.11,1.9,.05,.25,5.8),.3)
     m.out('m_boss.mp3',.24)
-for k in W or ['jungle','snow','haunt','capital','volcano','boss']: globals()[k](); print(k,flush=True)
+def dun(): # подземелье: ре минор, 50, гул, капли, редкие удары, хор и виолончель
+    B=60/50.; bar=4*B; P=[[38,45,50,57,65],[38,45,50,58,65],[36,43,51,55,63],[38,45,50,57,62],[34,41,50,53,62],[36,43,48,55,64],[37,44,49,52,61],[38,45,50,57,62]]; m=T(bar*16)
+    for q in range(16):
+        c=P[q%8]; t=q*bar; s=q//8
+        m.add(t,bow(c[0],bar*1.0,.24,.45,1.6,2.0,3.5),0); m.add(t,bow(c[1],bar*1.0,.13,.5,1.8,2.0,3.5),-.4)
+        for n,p in zip(c[2:4],(-.35,.4)): m.add(t+B*.5,choir(n,bar*.8,.11+.05*s,1,1.5,2.0),p)
+        for b,v in ((0,.34),(.38,.20)): m.add(t+b*B,drum(v,42,1.1),0)
+        if q%2: m.add(t+2*B,taiko(.24,38),.1); m.add(t+3.3*B,pluck(c[4]+12,4,.08),.6)
+        if q%3==0: m.add(t+1.4*B,bell(c[4]+24,4,.045,1.5),-.6); m.add(t+1.75*B,bell(c[3]+24,4,.035,1.5),.6)
+        if q%4==2: m.add(t+B,swell(3*B,.045),-.3)
+    M=[(0,62,3),(3,65,1),(4,63,2.5),(6.5,62,1.5),(8,58,2),(10,60,2),(12,57,3.6),(16,62,2),(18,65,2),(20,67,1.5),(21.5,65,.5),(22,64,2),(24,61,3),(27,64,1),(28,62,3.6)]
+    mel(m,B,2*bar,[x for x in M if x[0]<16],lambda n,d:bow(n-12,d*.97,.21,.9,.35,.8,4.6),.1); mel(m,B,8*bar,M,lambda n,d:bow(n-12,d*.97,.21,.9,.35,.8,4.6),.1); mel(m,B,8*bar,M,lambda n,d:reed(n,d*.97,.08),-.3)
+    m.out('m_dun.mp3',.55)
+for k in W or ['jungle','snow','haunt','capital','volcano','boss','dun']: globals()[k](); print(k,flush=True)
